@@ -16,9 +16,9 @@ function finishLoading(){
 const inventory={
  skin:[{name:'Skin 1',file:'IMG_1664.PNG'},{name:'Skin 2',file:'IMG_1661.PNG'},{name:'Skin 3',file:'IMG_1662.PNG'},{name:'Skin 4',file:'IMG_1663.PNG'}],
  tops:[{name:'Sage corset',file:'IMG_1666.PNG'},{name:'Blue lace top',file:'IMG_1668.PNG'},{name:'Berry halter',file:'IMG_1671.PNG'}],
- bottoms:[{name:'Lace shorts',file:'IMG_1669.PNG'},{name:'Embroidered skirt',file:'IMG_1670.PNG'}],
+ bottoms:[{name:'Lace shorts',file:'IMG_1669.PNG'},{name:'Embroidered skirt',file:'IMG_1670.PNG'},{name:'Sage drape',file:'IMG_1665_extra.PNG'}],
  dresses:[{name:'Lace ruffle dress',file:'IMG_1667.PNG'}],
- drip:[{name:'Pink sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Dark sleeves',file:'IMG_1673.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Sage drape',file:'IMG_1665_extra.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'}]
+ drip:[{name:'Pink sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Dark sleeves',file:'IMG_1673.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'}]
 };
 const selected={skin:0,tops:null,bottoms:null,dresses:null,drip:[]};
 const layers=document.getElementById('dollLayers');
