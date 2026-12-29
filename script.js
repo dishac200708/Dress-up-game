@@ -15,10 +15,10 @@ function finishLoading(){
 
 const inventory={
  skin:[{name:'Skin 1',file:'IMG_1664.PNG'},{name:'Skin 2',file:'IMG_1661.PNG'},{name:'Skin 3',file:'IMG_1662.PNG'},{name:'Skin 4',file:'IMG_1663.PNG'}],
- tops:[{name:'Sage corset',file:'IMG_1666.PNG'},{name:'Blue lace top',file:'IMG_1668.PNG'},{name:'Berry halter',file:'IMG_1671.PNG'}],
- bottoms:[{name:'Lace shorts',file:'IMG_1669.PNG'},{name:'Embroidered skirt',file:'IMG_1670.PNG'},{name:'Sage drape',file:'IMG_1665_extra.PNG'}],
+ tops:[{name:'Sage corset',file:'IMG_1666.PNG'},{name:'Blue lace top',file:'IMG_1668.PNG'},{name:'Berry halter',file:'IMG_1671.PNG'},{name:'Pink bow top',file:'IMG_1685.PNG'}],
+ bottoms:[{name:'Lace shorts',file:'IMG_1669.PNG'},{name:'Embroidered skirt',file:'IMG_1670.PNG'},{name:'Sage drape',file:'IMG_1665_extra.PNG'},{name:'Purple mini skirt',file:'IMG_1683.PNG'}],
  dresses:[{name:'Lace ruffle dress',file:'IMG_1667.PNG'}],
- drip:[{name:'Pink sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Dark sleeves',file:'IMG_1673.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'}]
+ drip:[{name:'Pink sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Dark sleeves',file:'IMG_1673.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'},{name:'Fishnets',file:'IMG_1682.PNG'}]
 };
 const selected={skin:0,tops:null,bottoms:null,dresses:null,drip:[]};
 const layers=document.getElementById('dollLayers');
@@ -26,7 +26,14 @@ const popup=document.getElementById('wardrobePopup');
 const choices=document.getElementById('choices');
 const title=document.getElementById('popupTitle');
 function img(file,thumbnail=false){const el=document.createElement('img');el.src=ASSET+(thumbnail?'thumbs/':'')+file;el.alt='';el.draggable=false;return el;}
-function currentFiles(){return [inventory.skin[selected.skin].file,...(selected.dresses===null?[selected.tops===null?null:inventory.tops[selected.tops].file,selected.bottoms===null?null:inventory.bottoms[selected.bottoms].file]:[inventory.dresses[selected.dresses].file]),...selected.drip.map(i=>inventory.drip[i].file)].filter(Boolean);}
+function currentFiles(){
+ // Back-to-front order: skin, hosiery, clothing, then decorative accessories.
+ // Use this same order for the screen AND the exported PNG.
+ const hosiery=selected.drip.filter(i=>['Fishnets','Striped stockings'].includes(inventory.drip[i].name)).map(i=>inventory.drip[i].file);
+ const otherAccessories=selected.drip.filter(i=>!['Fishnets','Striped stockings'].includes(inventory.drip[i].name)).map(i=>inventory.drip[i].file);
+ const clothing=selected.dresses===null?[selected.tops===null?null:inventory.tops[selected.tops].file,selected.bottoms===null?null:inventory.bottoms[selected.bottoms].file]:[inventory.dresses[selected.dresses].file];
+ return [inventory.skin[selected.skin].file,...hosiery,...clothing,...otherAccessories].filter(Boolean);
+}
 function render(){layers.replaceChildren(...currentFiles().map(file=>img(file)));}
 function removeItem(category,index){
  if(category==='drip')selected.drip=selected.drip.filter(i=>i!==index);
