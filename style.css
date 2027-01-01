@@ -203,3 +203,65 @@ body{height:100dvh;overscroll-behavior:none}
 #loadingScreen .romanticPercent{margin-top:9px;font:11px Georgia,serif;color:#977485}
 @media(max-width:650px){.romanticLoader{width:66%;min-height:65%;padding:14px 22px}.romanticTitle{font-size:clamp(28px,5vw,55px)}.romanticRule{margin:4px 0}.romanticLoading{margin-bottom:9px}.romanticCorner{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#loadingScreen{transition:none}#loadingScreen #loadingFill{transition:none}}
+
+/* Optional colour controls for selected illustrated garments. */
+.colorCustom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:5px 2px 8px;font:italic 12px Georgia,serif;color:#713b55}
+.colorCustom input[type=color]{width:38px;height:29px;padding:2px;border:1px solid #9b647c;border-radius:6px;background:#fff8f7;cursor:pointer}
+.colorCustom button{font:italic 11px Georgia,serif;border:1px solid #ac8295;border-radius:9px;padding:5px 7px;background:#fff7f7;color:#713b55;cursor:pointer}
+.colorCustom button:hover{background:#f0cedd}
+
+/* Independent fabric colour controls */
+.colorCustom{display:flex;flex-direction:column;gap:7px;max-width:100%}
+.colorZone{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.colorZone span{min-width:72px;font-size:12px}
+.colorZone input[type=color]{width:40px;height:30px;cursor:pointer}
+.colorZone button{cursor:pointer}
+
+/* Colour control layout repair: selected items expand across the wardrobe. */
+#wardrobePopup { top: 9%; max-height: 85%; }
+#choices { flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.choiceCard { display: flex; flex-direction: column; min-width: 0; position: relative; align-self: start; }
+.choiceCard .choice { height: auto; min-height: 105px; flex: 0 0 auto; }
+.choiceCard.hasColorControls { grid-column: 1 / -1; background: #fff6f8; border: 1px solid #c594aa; border-radius: 10px; padding: 7px; box-shadow: 0 2px 8px #77435b24; }
+.choiceCard.hasColorControls .choice { width: 100%; min-height: 85px; }
+.choiceCard.hasColorControls .thumb { height: clamp(75px, 14vh, 125px); }
+.choiceCard.hasColorControls .colorCustom { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 5px 5px; }
+.choiceCard.hasColorControls .colorZone { display: grid; grid-template-columns: minmax(0, 1fr) 48px auto; align-items: center; gap: 10px; width: 100%; padding: 5px 3px; }
+.choiceCard.hasColorControls .colorZone span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.choiceCard.hasColorControls input[type=color] { width: 48px; height: 38px; min-width: 48px; }
+.choiceCard.hasColorControls .colorZone button { min-height: 36px; padding: 6px 10px; }
+#popupHint { flex: 0 0 auto; }
+#wornItems { flex: 0 0 auto; max-height: 68px; overflow-y: auto; }
+@media (max-width: 700px) {
+ #wardrobePopup { top: 3%; max-height: 94%; }
+ .choiceCard.hasColorControls { padding: 4px; }
+ .choiceCard.hasColorControls .choice { min-height: 62px; }
+ .choiceCard.hasColorControls .thumb { height: 54px; }
+ .choiceCard.hasColorControls .colorCustom { gap: 5px; padding: 5px 2px; }
+ .choiceCard.hasColorControls .colorZone { grid-template-columns: minmax(0,1fr) 35px auto; gap: 4px; }
+ .choiceCard.hasColorControls .colorZone span { font-size: 10px; }
+ .choiceCard.hasColorControls input[type=color] { width: 35px; min-width: 35px; height: 30px; }
+ .choiceCard.hasColorControls .colorZone button { font-size: 10px; min-height: 30px; padding: 3px 5px; }
+ #wornItems { max-height: 42px; }
+}
+
+/* Reliable colour overlays: preserve exact PNG alignment, support all brightness levels. */
+#dollLayers .recoloredLayer{position:absolute;inset:0;width:100%;aspect-ratio:1365/2048;pointer-events:none}
+#dollLayers .recoloredLayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#dollLayers .recoloredLayer .recolorOriginal{opacity:1}
+#dollLayers .fabricTint{position:absolute;inset:0;width:100%;height:100%;mask-size:100% 100%;-webkit-mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;pointer-events:none}
+
+/* Recoloured PNGs use exactly the same placement as original garment layers. */
+#dollLayers > img { position:absolute;inset:0;width:100%;height:auto; }
+
+/* Stable, aligned image/canvas slots for custom garment colours. */
+#dollLayers .garmentSlot {position:absolute;inset:0;width:100%;aspect-ratio:1365/2048;pointer-events:none}
+#dollLayers .garmentSlot > img,
+#dollLayers .garmentSlot > canvas {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none}
+
+/* Stable CSS-only fabric recolouring; works with file:// and GitHub Pages. */
+#dollLayers .garmentSlot{position:absolute;inset:0;width:100%;aspect-ratio:1365/2048;pointer-events:none}
+#dollLayers .garmentSlot > img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#dollLayers .nativeFabricTint,#dollLayers .fabricTexture{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mask-size:100% 100%;-webkit-mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat}
+#dollLayers .nativeFabricTint{opacity:1}
+#dollLayers .fabricTexture{opacity:.18;mix-blend-mode:multiply}

@@ -18,9 +18,109 @@ const inventory={
  tops:[{name:'Sage corset',file:'IMG_1666.PNG'},{name:'Blue lace top',file:'IMG_1668.PNG'},{name:'Berry halter',file:'IMG_1671.PNG'},{name:'Pink bow top',file:'IMG_1685.PNG'},{name:'Yellow tank top',file:'IMG_1688.PNG'}],
  bottoms:[{name:'Lace shorts',file:'IMG_1669.PNG'},{name:'Embroidered skirt',file:'IMG_1670.PNG'},{name:'Sage drape',file:'IMG_1665_extra.PNG'},{name:'Purple mini skirt',file:'IMG_1683.PNG'},{name:'Sheer mini skirt',file:'IMG_1687.PNG'}],
  dresses:[{name:'Lace ruffle dress',file:'IMG_1667.PNG'}],
- drip:[{name:'Pink sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Dark sleeves',file:'IMG_1673.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Sheer frilly cardigan',file:'IMG_1689.PNG',group:'outerwear'},{name:'Pink & gold bangles',file:'IMG_1690.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'},{name:'Fishnets',file:'IMG_1682.PNG'}]
+ drip:[{name:'Sleeves',file:'IMG_1672.PNG',group:'sleeves'},{name:'Striped stockings',file:'IMG_1674.PNG'},{name:'Ribbon tie',file:'IMG_1675.PNG'},{name:'Pearls',file:'IMG_1676.PNG'},{name:'Tiny charm',file:'IMG_1677.PNG'},{name:'Detail',file:'IMG_1679.PNG'},{name:'Lace detail',file:'IMG_1680.PNG'},{name:'Pink bow',file:'IMG_1681.PNG'},{name:'Sheer frilly cardigan',file:'IMG_1689.PNG',group:'outerwear'},{name:'Pink & gold bangles',file:'IMG_1690.PNG'},{name:'Flower necklace',file:'IMG_1678_extra.PNG'},{name:'Fishnets',file:'IMG_1682.PNG'}]
 };
 const selected={skin:0,tops:null,bottoms:null,dresses:null,drip:[]};
+// Colourable garments. The pink bow top has two independent fabric zones.
+const customizable={
+ 'IMG_1672.PNG':{name:'Sleeves',zones:[{key:'fabric',label:'Colour',default:'#a27d7e'}]},
+ 'IMG_1674.PNG':{name:'Striped stockings',zones:[{key:'dark',label:'Dark stripes',default:'#232323'},{key:'light',label:'Light stripes',default:'#e0e0e0'}]},
+ 'IMG_1675.PNG':{name:'Ribbon tie',zones:[{key:'fabric',label:'Colour',default:'#6e323c'}]},
+ 'IMG_1676.PNG':{name:'Pearls',zones:[{key:'fabric',label:'Colour',default:'#d8d6d6'}]},
+ 'IMG_1677.PNG':{name:'Tiny charm',zones:[{key:'fabric',label:'Colour',default:'#4a3a3a'}]},
+ 'IMG_1679.PNG':{name:'Detail',zones:[{key:'fabric',label:'Colour',default:'#55515a'}]},
+ 'IMG_1680.PNG':{name:'Lace detail',zones:[{key:'fabric',label:'Colour',default:'#c98d90'}]},
+ 'IMG_1681.PNG':{name:'Pink bow',zones:[{key:'fabric',label:'Colour',default:'#e56b7c'}]},
+ 'IMG_1689.PNG':{name:'Sheer frilly cardigan',zones:[{key:'fabric',label:'Colour',default:'#efcfd0'}]},
+ 'IMG_1690.PNG':{name:'Pink & gold bangles',zones:[{key:'fabric',label:'Colour',default:'#e59a62'}]},
+ 'IMG_1678_extra.PNG':{name:'Flower necklace',zones:[{key:'fabric',label:'Colour',default:'#86a3a3'}]},
+ 'IMG_1682.PNG':{name:'Fishnets',zones:[{key:'fabric',label:'Colour',default:'#453f41'}]},
+ 'IMG_1666.PNG':{name:'Sage corset',zones:[{key:'fabric',label:'Fabric',default:'#667862'}]},
+ 'IMG_1668.PNG':{name:'Blue lace top',zones:[{key:'blue',label:'Blue fabric',default:'#a1cbd0'}]},
+ 'IMG_1671.PNG':{name:'Berry halter',zones:[{key:'fabric',label:'Fabric',default:'#9b4b79'}]},
+ 'IMG_1685.PNG':{name:'Pink bow top',zones:[{key:'pink',label:'Pink fabric',default:'#d64b87'},{key:'black',label:'Black fabric',default:'#272326'}]},
+ 'IMG_1688.PNG':{name:'Yellow tank top',zones:[{key:'fabric',label:'Fabric',default:'#f3d581'}]},
+ 'IMG_1669.PNG':{name:'Lace shorts',zones:[{key:'fabric',label:'Fabric',default:'#343337'}]},
+ 'IMG_1670.PNG':{name:'Embroidered skirt',zones:[{key:'fabric',label:'Fabric',default:'#6e493f'}]},
+ 'IMG_1665_extra.PNG':{name:'Sage drape',zones:[{key:'fabric',label:'Fabric',default:'#697762'}]},
+ 'IMG_1683.PNG':{name:'Purple mini skirt',zones:[{key:'fabric',label:'Fabric',default:'#704457'}]},
+ 'IMG_1687.PNG':{name:'Sheer mini skirt',zones:[{key:'fabric',label:'Fabric',default:'#ec91a4'}]}
+};
+const customColors={};
+let lastPicked=null; // file -> {zoneKey: #rrggbb}; no entry means untouched original
+// Pixel-based recolouring: modify actual PNG pixels, not CSS filters or overlays.
+// The original PNG supplies alpha and texture; the mask selects fabric regions.
+function recoloredSource(file){return customColors[file]&&Object.keys(customColors[file]).length?customColors[file]:null;}
+function embedded(path){return RECOLOUR_DATA[path]||path;}
+function maskPath(file,zone){return ASSET+'masks/'+file+'_'+zone+'.png';}
+const recolourCache=new Map();
+const sourceCache=new Map();
+function cachedImage(path){
+ if(!sourceCache.has(path))sourceCache.set(path,loadForCanvas(path));
+ return sourceCache.get(path);
+}
+function hexRGB(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
+async function tintedGarment(file,colors){
+ const key=file+JSON.stringify(colors);
+ if(recolourCache.has(key))return recolourCache.get(key);
+ const work=(async()=>{
+  const original=await cachedImage(embedded(ASSET+file));
+  const w=original.naturalWidth,h=original.naturalHeight;
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(original,0,0);
+  const pixels=ctx.getImageData(0,0,w,h);const data=pixels.data;
+  for(const [zone,hex] of Object.entries(colors)){
+   const mask=await cachedImage(embedded(maskPath(file,zone)));
+   const mc=document.createElement('canvas');mc.width=w;mc.height=h;
+   const mx=mc.getContext('2d',{willReadFrequently:true});mx.drawImage(mask,0,0,w,h);
+   const md=mx.getImageData(0,0,w,h).data;
+   // Soften the picked colour a little so neon choices don't swamp the drawing.
+   const picked=hexRGB(hex),grey=picked[0]*.2126+picked[1]*.7152+picked[2]*.0722;
+   const [r,g,b]=picked.map(c=>(c*.82+grey*.18)*.94);
+   const lum=i=>data[i]*.2126+data[i+1]*.7152+data[i+2]*.0722;
+   // Average brightness of this zone, so shading is measured relative to it.
+   let total=0,weight=0;
+   for(let i=0;i<data.length;i+=4){const a=md[i+3]*data[i+3];if(a){total+=lum(i)*a;weight+=a;}}
+   const mean=weight?total/weight:128;
+   for(let i=0;i<data.length;i+=4){
+    if(!data[i+3]||md[i+3]<4)continue;
+    const blend=Math.min(1,md[i+3]/255*2.4);
+    // Darker than average: deepen the colour (lines, folds, lace).
+    // Lighter than average: lift it towards white (highlights).
+    const d=(lum(i)-mean)/(mean+40);
+    const shade=c=>d<0?c*(1+Math.max(-.8,d*1.25)):c+(255-c)*Math.min(.75,d*.9);
+    data[i]=data[i]*(1-blend)+shade(r)*blend;
+    data[i+1]=data[i+1]*(1-blend)+shade(g)*blend;
+    data[i+2]=data[i+2]*(1-blend)+shade(b)*blend;
+    // Original alpha is deliberately never modified.
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+  return canvas;
+ })();
+ recolourCache.set(key,work);
+ if(recolourCache.size>45)recolourCache.delete(recolourCache.keys().next().value);
+ return work;
+}
+// The screen shows the same recoloured canvas that gets saved.
+let renderId=0;
+async function render(){
+ const id=++renderId;
+ const slots=await Promise.all(currentFiles().map(async file=>{
+  const slot=document.createElement('div');slot.className='garmentSlot';
+  const colors=recoloredSource(file);
+  if(colors){
+   try{
+    const tinted=await tintedGarment(file,{...colors});
+    const copy=document.createElement('canvas');copy.width=tinted.width;copy.height=tinted.height;
+    copy.getContext('2d').drawImage(tinted,0,0);
+    slot.append(copy);return slot;
+   }catch(err){console.error('Recolour failed:',err);}
+  }
+  slot.append(img(file));return slot;
+ }));
+ if(id===renderId)layers.replaceChildren(...slots); // ignore out-of-date renders
+}
 const layers=document.getElementById('dollLayers');
 const popup=document.getElementById('wardrobePopup');
 const choices=document.getElementById('choices');
@@ -34,7 +134,7 @@ function currentFiles(){
  const clothing=selected.dresses===null?[selected.tops===null?null:inventory.tops[selected.tops].file,selected.bottoms===null?null:inventory.bottoms[selected.bottoms].file]:[inventory.dresses[selected.dresses].file];
  return [inventory.skin[selected.skin].file,...hosiery,...clothing,...otherAccessories].filter(Boolean);
 }
-function render(){layers.replaceChildren(...currentFiles().map(file=>img(file)));}
+
 function removeItem(category,index){
  if(category==='drip')selected.drip=selected.drip.filter(i=>i!==index);
  else if(category!=='skin')selected[category]=null;
@@ -66,6 +166,7 @@ function openCategory(category){
   btn.classList.toggle('selected',active);
   btn.setAttribute('aria-pressed',String(active));
   btn.addEventListener('click',()=>{
+   lastPicked=item.file;
    if(category==='skin')selected.skin=index;
    else if(category==='drip'){
     if(selected.drip.includes(index))selected.drip=selected.drip.filter(i=>i!==index);
@@ -81,8 +182,40 @@ function openCategory(category){
    remove.addEventListener('click',()=>removeItem(category,index));card.append(remove);
   }
   choices.append(card);
+  if(active && customizable[item.file] && category!=='skin'){
+   card.classList.add('hasColorControls');card.dataset.file=item.file;
+   const custom=document.createElement('div');custom.className='colorCustom';
+   for(const zone of customizable[item.file].zones){
+    const line=document.createElement('div');line.className='colorZone';
+    const caption=document.createElement('span');caption.textContent=zone.label;
+    const picker=document.createElement('input');picker.type='color';
+    picker.value=customColors[item.file]?.[zone.key]||zone.default;
+    picker.setAttribute('aria-label',item.name+' '+zone.label+' colour');
+    let updateTimer;
+    const applyColor=()=>{
+     if(!customColors[item.file])customColors[item.file]={};
+     customColors[item.file][zone.key]=picker.value;
+     clearTimeout(updateTimer);
+     updateTimer=setTimeout(()=>{render();},45);
+    };
+    picker.addEventListener('input',applyColor);
+    picker.addEventListener('change',()=>{applyColor();clearTimeout(updateTimer);render();});
+    const reset=document.createElement('button');reset.type='button';reset.textContent='Original';
+    reset.addEventListener('click',()=>{
+     if(customColors[item.file]){
+      delete customColors[item.file][zone.key];
+      if(!Object.keys(customColors[item.file]).length)delete customColors[item.file];
+     }
+     picker.value=zone.default;render();
+    });
+    line.append(caption,picker,reset);custom.append(line);
+   }
+   card.append(custom);
+  }
  });
  wornList();
+ const activeCard=choices.querySelector(`.hasColorControls[data-file="${lastPicked}"]`)||choices.querySelector('.hasColorControls');
+ if(activeCard)requestAnimationFrame(()=>activeCard.scrollIntoView({block:'nearest',inline:'nearest'}));
 }
 document.querySelectorAll('.hotspot').forEach(btn=>btn.addEventListener('click',()=>openCategory(btn.dataset.category)));
 document.getElementById('closePopup').addEventListener('click',()=>popup.hidden=true);
@@ -102,10 +235,14 @@ async function saveLook(){
  saving=true;save.disabled=true;save.textContent='saving…';
  try{
   const files=currentFiles();
-  const images=await Promise.all(files.map(file=>loadForCanvas(ASSET+file)));
+  const images=await Promise.all(files.map(file=>loadForCanvas(embedded(ASSET+file))));
   const canvas=document.createElement('canvas');canvas.width=images[0].naturalWidth;canvas.height=images[0].naturalHeight;
   const ctx=canvas.getContext('2d');
-  images.forEach(image=>ctx.drawImage(image,0,0,canvas.width,canvas.height));
+  for(let i=0;i<images.length;i++){
+   const file=files[i],colors=recoloredSource(file);
+   if(colors){const tinted=await tintedGarment(file,{...colors});ctx.drawImage(tinted,0,0,canvas.width,canvas.height);}
+   else ctx.drawImage(images[i],0,0,canvas.width,canvas.height);
+  }
   const blob=await new Promise((resolve,reject)=>{try{canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export unavailable')),'image/png');}catch(err){reject(err);}});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');link.href=url;link.download='wardrobe-my-look.png';document.body.append(link);link.click();link.remove();
